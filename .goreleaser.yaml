@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://goreleaser.com/static/schema.json
 version: 2
-project_name: kuma-probe
+project_name: uptime-kuma-remote-probe
 
 before:
   hooks:
@@ -8,9 +8,9 @@ before:
 
 builds:
   - &build
-    id: kuma-probe
-    main: ./cmd/kuma-probe
-    binary: kuma-probe
+    id: uptime-kuma-remote-probe
+    main: ./cmd/uptime-kuma-remote-probe
+    binary: uptime-kuma-remote-probe
     env:
       - CGO_ENABLED=0
     goos: [linux]
@@ -20,7 +20,7 @@ builds:
     ldflags:
       - -s -w -X main.version=v{{ .Version }} -X main.commit={{ .ShortCommit }}
   - <<: *build
-    id: kuma-probe-armhf   # deb only: no armv7hl RPM is shipped (not verifiable on a target distro)
+    id: uptime-kuma-remote-probe-armhf   # deb only: no armv7hl RPM is shipped (not verifiable on a target distro)
     goarch: [arm]
     goarm: ["7"]
 
@@ -32,8 +32,9 @@ archives:
 nfpms:
   - &pkg
     id: deb
-    package_name: kuma-probe
-    ids: [kuma-probe, kuma-probe-armhf]
+    package_name: uptime-kuma-remote-probe
+    conflicts: [kuma-probe]
+    ids: [uptime-kuma-remote-probe, uptime-kuma-remote-probe-armhf]
     formats: [deb]
     file_name_template: "{{ .ConventionalFileName }}"
     vendor: uptime-kuma-remote-probe
@@ -46,21 +47,21 @@ nfpms:
     priority: optional
     contents:
       - src: packaging/config.yaml
-        dst: /etc/kuma-probe/config.yaml
+        dst: /etc/uptime-kuma-remote-probe/config.yaml
         type: config|noreplace
         file_info: {mode: 0644, owner: root, group: root}
       - src: packaging/credentials.env
-        dst: /etc/kuma-probe/credentials.env
+        dst: /etc/uptime-kuma-remote-probe/credentials.env
         type: config|noreplace
         file_info: {mode: 0600, owner: root, group: root}
-      - src: packaging/kuma-probe.service
-        dst: /usr/lib/systemd/system/kuma-probe.service
+      - src: packaging/uptime-kuma-remote-probe.service
+        dst: /usr/lib/systemd/system/uptime-kuma-remote-probe.service
         file_info: {mode: 0644, owner: root, group: root}
-      - dst: /var/lib/kuma-probe
+      - dst: /var/lib/uptime-kuma-remote-probe
         type: dir
-        file_info: {mode: 0750, owner: kuma-probe, group: kuma-probe}
+        file_info: {mode: 0750, owner: uptime-kuma-remote-probe, group: uptime-kuma-remote-probe}
       - src: LICENSE
-        dst: /usr/share/doc/kuma-probe/LICENSE
+        dst: /usr/share/doc/uptime-kuma-remote-probe/LICENSE
     scripts:
       preinstall: packaging/scripts/preinstall.sh
       postinstall: packaging/scripts/postinstall-deb.sh
@@ -71,7 +72,7 @@ nfpms:
         Bugs: https://github.com/bmericc/uptime-kuma-remote-probe/issues
   - <<: *pkg
     id: rpm
-    ids: [kuma-probe]   # x86_64 and aarch64 only
+    ids: [uptime-kuma-remote-probe]   # x86_64 and aarch64 only
     formats: [rpm]
     scripts:
       preinstall: packaging/scripts/preinstall.sh

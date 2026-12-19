@@ -4,8 +4,8 @@ set -e
 case "$1" in
 remove|purge|deconfigure)
     if [ -d /run/systemd/system ]; then
-        systemctl stop kuma-probe 2>/dev/null || true
-        systemctl disable kuma-probe 2>/dev/null || true
+        systemctl stop uptime-kuma-remote-probe 2>/dev/null || true
+        systemctl disable uptime-kuma-remote-probe 2>/dev/null || true
     fi
     ;;
 esac

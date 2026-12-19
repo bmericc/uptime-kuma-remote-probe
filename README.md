@@ -1,4 +1,4 @@
-# uptime-kuma-remote-probe (`kuma-probe`)
+# uptime-kuma-remote-probe
 
 A lightweight **remote probe for [Uptime Kuma](https://github.com/louislam/uptime-kuma)**, written in Go.
 One static binary + a systemd service. No .NET, no Docker, no database.
@@ -8,14 +8,16 @@ Run one probe per network location ("POP"). Each probe logs in to your central K
 ```
         POP ankara-pop01                          central Uptime Kuma
    ┌───────────────────────┐   Socket.IO (outbound, login + monitor list)
-   │  kuma-probe           │ ─────────────────────────────────────────▶
+   │  uptime-kuma-remote-probe│ ─────────────────────────────────────────▶
    │  http/tcp/icmp/dns/tls│   GET /api/push/<token>?status&msg&ping (outbound)
    └───────────────────────┘ ─────────────────────────────────────────▶
 ```
 
 **The probe connects to Kuma; Kuma never connects to the probe.** Nothing listens on the POP, so probes work behind NAT/firewalls — outbound HTTPS to Kuma is all they need.
 
-> Project status: v0.1.0. Not affiliated with Uptime Kuma.
+> Project status: v0.1.1. Not affiliated with Uptime Kuma.
+>
+> Naming: v0.1.0 used the short name `kuma-probe` for the binary, packages, service and directories. From **v0.1.1** everything is called `uptime-kuma-remote-probe` (v0.1.0 stays published, unchanged). The two packages conflict; remove `kuma-probe` before installing the new one.
 
 ## Check types
 
@@ -66,7 +68,7 @@ The check interval is the Push monitor's own **Heartbeat Interval**. Kuma marks 
 ## Behaviour and guarantees
 
 * **Sync**: the monitor list is received at login and live updates (add/edit/pause/resume/delete) are applied; the full list is also re-requested every `sync_interval` (needed for Kuma 1.x, which does not push tag edits).
-* **Kuma unreachable**: the last valid configuration keeps running (also across restarts, via `/var/lib/kuma-probe/state.json`, mode 0600 because it contains Push tokens). Reconnects use exponential backoff (1 s → 5 min) with jitter.
+* **Kuma unreachable**: the last valid configuration keeps running (also across restarts, via `/var/lib/uptime-kuma-remote-probe/state.json`, mode 0600 because it contains Push tokens). Reconnects use exponential backoff (1 s → 5 min) with jitter.
 * **No stale data**: results are pushed the moment they are measured. A failed push is dropped, never queued or replayed.
 * **Fail-safe**: if Kuma has been unreachable longer than `cache.max_age` (default 24 h) all checks stop, so Kuma's push timeout marks the monitors down.
 * **Tokens are never logged** (error messages are redacted).
@@ -88,38 +90,38 @@ The Socket.IO management channel is an **internal, undocumented, unstable API** 
 ## Install (Debian/Ubuntu, Fedora/RHEL)
 
 ```sh
-sudo apt install ./kuma-probe_0.1.0_amd64.deb
+sudo apt install ./uptime-kuma-remote-probe_0.1.1_amd64.deb
 # or
-sudo dnf install ./kuma-probe-0.1.0-1.x86_64.rpm
+sudo dnf install ./uptime-kuma-remote-probe-0.1.1-1.x86_64.rpm
 
-sudoedit /etc/kuma-probe/config.yaml       # kuma.url, kuma.username, probe.name
-sudoedit /etc/kuma-probe/credentials.env   # KUMA_PASSWORD=...
-sudo systemctl enable --now kuma-probe
-journalctl -u kuma-probe -f
+sudoedit /etc/uptime-kuma-remote-probe/config.yaml       # kuma.url, kuma.username, probe.name
+sudoedit /etc/uptime-kuma-remote-probe/credentials.env   # KUMA_PASSWORD=...
+sudo systemctl enable --now uptime-kuma-remote-probe
+journalctl -u uptime-kuma-remote-probe -f
 ```
 
 Packages (attached to each GitHub release together with `SHA256SUMS`):
 
 | Format | Architectures | File names |
 |---|---|---|
-| DEB | amd64, arm64, armhf (ARMv7) | `kuma-probe_<ver>_amd64.deb`, `_arm64.deb`, `_armhf.deb` |
-| RPM | x86_64, aarch64 | `kuma-probe-<ver>-1.x86_64.rpm`, `.aarch64.rpm` |
+| DEB | amd64, arm64, armhf (ARMv7) | `uptime-kuma-remote-probe_<ver>_amd64.deb`, `_arm64.deb`, `_armhf.deb` |
+| RPM | x86_64, aarch64 | `uptime-kuma-remote-probe-<ver>-1.x86_64.rpm`, `.aarch64.rpm` |
 
 No `armv7hl` RPM is shipped: it could not be verified on a target distribution. The packages are **unsigned** (verify with `SHA256SUMS`); `dnf install ./file.rpm` works, raw `rpm -i` on rpm 6 needs `--nosignature`.
 
-Installed files: `/usr/bin/kuma-probe`, `/etc/kuma-probe/config.yaml`, `/etc/kuma-probe/credentials.env` (0600, empty), `/usr/lib/systemd/system/kuma-probe.service`, `/var/lib/kuma-probe/`. A dedicated, login-less `kuma-probe` system user is created; the service never runs as root. A fresh install **does not start the service**; the unit refuses to start until `--check-config` passes.
+Installed files: `/usr/bin/uptime-kuma-remote-probe`, `/etc/uptime-kuma-remote-probe/config.yaml`, `/etc/uptime-kuma-remote-probe/credentials.env` (0600, empty), `/usr/lib/systemd/system/uptime-kuma-remote-probe.service`, `/var/lib/uptime-kuma-remote-probe/`. A dedicated, login-less `uptime-kuma-remote-probe` system user is created; the service never runs as root. A fresh install **does not start the service**; the unit refuses to start until `--check-config` passes.
 
-CLI: `kuma-probe --config <file> | --check-config | --version`.
+CLI: `uptime-kuma-remote-probe --config <file> | --check-config | --version`.
 
 ### Upgrade / remove
 
 * Upgrade: install the new package; your config and credentials are kept and a running service is restarted.
 * Remove: service stopped and disabled; config and state are kept (Debian) / saved as `.rpmsave` when modified (RPM).
-* `apt purge kuma-probe` additionally deletes `/etc/kuma-probe`, `/var/lib/kuma-probe` and the service user. RPM keeps the service user (RPM convention).
+* `apt purge uptime-kuma-remote-probe` additionally deletes `/etc/uptime-kuma-remote-probe`, `/var/lib/uptime-kuma-remote-probe` and the service user. RPM keeps the service user (RPM convention).
 
 ### Hardening
 
-`NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp/Devices`, kernel/cgroup/clock protections, `SystemCallFilter=@system-service`, only `CAP_NET_RAW` (for ICMP) as ambient and bounding capability, writable only `/var/lib/kuma-probe`. `systemd-analyze security` rates the unit 1.8 OK.
+`NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp/Devices`, kernel/cgroup/clock protections, `SystemCallFilter=@system-service`, only `CAP_NET_RAW` (for ICMP) as ambient and bounding capability, writable only `/var/lib/uptime-kuma-remote-probe`. `systemd-analyze security` rates the unit 1.8 OK.
 
 ### Network safety (SSRF)
 
@@ -133,27 +135,27 @@ See [`packaging/config.yaml`](packaging/config.yaml). Secrets only via `credenti
 
 | Symptom | Cause / fix |
 |---|---|
-| `systemctl start` fails immediately | `kuma-probe --check-config` says what is wrong (empty `KUMA_PASSWORD`, bad URL, ...) |
+| `systemctl start` fails immediately | `uptime-kuma-remote-probe --check-config` says what is wrong (empty `KUMA_PASSWORD`, bad URL, ...) |
 | `Kuma login refused` | wrong credentials, or the account has 2FA (unsupported) |
 | `connected to Kuma` but `running=0` | no active Push monitor carries `Probe=<your probe.name>` (tag names/values must match; one monitor per POP) |
 | Ping monitor always down, `cannot open ICMP socket` | outside the package unit: grant `CAP_NET_RAW` or set `net.ipv4.ping_group_range` |
 | Monitor down with `blocked by security policy` | target is inside `blocked_cidrs`/outside `allowed_cidrs`, or private and `allow_private_networks: false` |
 | `Kuma unreachable longer than cache.max_age` | by design: checks stopped so Kuma marks the POP down |
-| Debug | `log.level: debug`, `journalctl -u kuma-probe -f` |
+| Debug | `log.level: debug`, `journalctl -u uptime-kuma-remote-probe -f` |
 
 ## Testing — what was actually run
 
 * Unit tests (config, tags, scheduler, cache, SSRF guard, HTTP/TCP/DNS/TLS/ICMP, Push URL encoding, backoff) with `-race`.
 * Integration tests against **real Uptime Kuma instances** (see table above), two simultaneous POPs, runtime add/pause/resume/delete, Kuma restart + reconnect (Kuma 2.5.13).
 * Package lifecycle tests (`packaging/test/pkgtest.sh`: metadata, permissions, install, service user, upgrade keeps config, idempotent reinstall, remove, purge) in disposable containers: Debian 12 (arm64 native, amd64 emulated), Ubuntu 24.04 (arm64), Fedora 45 (aarch64), Rocky Linux 9.9 (aarch64).
-* Systemd functional test (`packaging/test/systemd-test.sh`): the real `.deb` installed on Debian 12 in a privileged **container** running systemd (not a full VM): no start on fresh install, refusal to start with unfilled config, runs as `kuma-probe` with only `CAP_NET_RAW`, ICMP + HTTP monitors went UP in Kuma 2.5.13, `state.json` written 0600.
+* Systemd functional test (`packaging/test/systemd-test.sh`): the real `.deb` installed on Debian 12 in a privileged **container** running systemd (not a full VM): no start on fresh install, refusal to start with unfilled config, runs as `uptime-kuma-remote-probe` with only `CAP_NET_RAW`, ICMP + HTTP monitors went UP in Kuma 2.5.13, `state.json` written 0600.
 * CI repeats this on GitHub runners (x86_64 and arm64) for every push.
 
 **Not tested / limitations:** `armhf` DEB is built but not installed on an ARMv7 system; x86_64 RPM is built and tested in CI, not locally; no full-VM systemd test; Kuma 3.0.0-beta is unsupported; packages are unsigned; no SBOM / metrics endpoint / SIGHUP reload yet.
 
 ## Releasing
 
-Push a tag `vMAJOR.MINOR.PATCH` (or SemVer prerelease like `v0.2.0-rc.1`). `release.yml` validates the tag (invalid tags fail with an error), runs tests, builds all 5 packages with GoReleaser, checks metadata and `kuma-probe --version`, writes `SHA256SUMS`, and only then publishes the GitHub Release (drafted first, published after all assets are verified). A published release is never replaced.
+Push a tag `vMAJOR.MINOR.PATCH` (or SemVer prerelease like `v0.2.0-rc.1`). `release.yml` validates the tag (invalid tags fail with an error), runs tests, builds all 5 packages with GoReleaser, checks metadata and `uptime-kuma-remote-probe --version`, writes `SHA256SUMS`, and only then publishes the GitHub Release (drafted first, published after all assets are verified). A published release is never replaced.
 
 ## License
 

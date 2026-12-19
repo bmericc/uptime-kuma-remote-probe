@@ -3,19 +3,19 @@ Description=Uptime Kuma remote probe
 Documentation=https://github.com/bmericc/uptime-kuma-remote-probe
 After=network-online.target
 Wants=network-online.target
-ConditionPathExists=/etc/kuma-probe/config.yaml
+ConditionPathExists=/etc/uptime-kuma-remote-probe/config.yaml
 
 [Service]
 Type=simple
-User=kuma-probe
-Group=kuma-probe
-EnvironmentFile=/etc/kuma-probe/credentials.env
+User=uptime-kuma-remote-probe
+Group=uptime-kuma-remote-probe
+EnvironmentFile=/etc/uptime-kuma-remote-probe/credentials.env
 # Refuse to start with an invalid/unfilled configuration (fresh install).
-ExecStartPre=/usr/bin/kuma-probe --check-config --config /etc/kuma-probe/config.yaml
-ExecStart=/usr/bin/kuma-probe --config /etc/kuma-probe/config.yaml
+ExecStartPre=/usr/bin/uptime-kuma-remote-probe --check-config --config /etc/uptime-kuma-remote-probe/config.yaml
+ExecStart=/usr/bin/uptime-kuma-remote-probe --config /etc/uptime-kuma-remote-probe/config.yaml
 Restart=on-failure
 RestartSec=5
-StateDirectory=kuma-probe
+StateDirectory=uptime-kuma-remote-probe
 StateDirectoryMode=0750
 UMask=0077
 

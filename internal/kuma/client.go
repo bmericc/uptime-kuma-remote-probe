@@ -184,7 +184,7 @@ func (c *Client) Session(ctx context.Context, changed func(), loggedIn func()) e
 		HTTPClient: &http.Client{Transport: &http.Transport{
 			TLSClientConfig: &tls.Config{InsecureSkipVerify: c.InsecureSkipVerify, MinVersion: tls.VersionTLS12}, // #nosec G402 -- explicit opt-in
 		}},
-		HTTPHeader: http.Header{"User-Agent": {"kuma-probe-go"}},
+		HTTPHeader: http.Header{"User-Agent": {"uptime-kuma-remote-probe-go"}},
 	}
 	dctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	conn, err := dialSIO(dctx, c.URL, opts, func(n string, a []json.RawMessage) { c.onEvent(n, a, changed) })

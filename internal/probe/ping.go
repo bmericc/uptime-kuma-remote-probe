@@ -119,7 +119,7 @@ func pingIP(ctx context.Context, ip net.IP, is6 bool, count int, perPkt time.Dur
 		dst = &net.UDPAddr{IP: ip}
 	}
 	id := os.Getpid() & 0xffff
-	payload := []byte("kuma-probe-go")
+	payload := []byte("uptime-kuma-remote-probe-go")
 	var rtts []time.Duration
 	for seq := 1; seq <= count; seq++ {
 		if ctx.Err() != nil {

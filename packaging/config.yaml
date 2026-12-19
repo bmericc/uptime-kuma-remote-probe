@@ -1,9 +1,9 @@
-# kuma-probe configuration. The list of checks is NOT here: it is read from the
+# uptime-kuma-remote-probe configuration. The list of checks is NOT here: it is read from the
 # central Uptime Kuma server (Push monitors tagged with this probe's name).
 kuma:
   url: https://uptime.example.com
   username: remote-probe
-  # The password itself goes into /etc/kuma-probe/credentials.env (KUMA_PASSWORD=...)
+  # The password itself goes into /etc/uptime-kuma-remote-probe/credentials.env (KUMA_PASSWORD=...)
   password_env: KUMA_PASSWORD
   # insecure_skip_verify: false   # keep TLS verification ON; only for lab setups
 
@@ -16,7 +16,7 @@ probe:
 
 cache:
   enabled: true
-  path: /var/lib/kuma-probe/state.json   # contains Push tokens; mode 0600
+  path: /var/lib/uptime-kuma-remote-probe/state.json   # contains Push tokens; mode 0600
   max_age: 24h   # checks stop if Kuma has been unreachable longer than this
 
 security:

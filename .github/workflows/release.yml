@@ -65,15 +65,15 @@ jobs:
         run: |
           cd dist
           pkgver=$(printf '%s' "$VERSION" | sed 's/-/~/')
-          want="kuma-probe_${pkgver}_amd64.deb kuma-probe_${pkgver}_arm64.deb kuma-probe_${pkgver}_armhf.deb kuma-probe-${pkgver}-1.x86_64.rpm kuma-probe-${pkgver}-1.aarch64.rpm"
+          want="uptime-kuma-remote-probe_${pkgver}_amd64.deb uptime-kuma-remote-probe_${pkgver}_arm64.deb uptime-kuma-remote-probe_${pkgver}_armhf.deb uptime-kuma-remote-probe-${pkgver}-1.x86_64.rpm uptime-kuma-remote-probe-${pkgver}-1.aarch64.rpm"
           rc=0; for f in $want; do [ -s "$f" ] && echo "found $f" || { echo "::error::missing package $f"; rc=1; }; done
           [ "$(ls *.deb *.rpm | wc -l)" = 5 ] || { echo "::error::expected exactly 5 packages"; ls; rc=1; }
           exit $rc
       - name: binary --version equals the tag
         run: |
-          out=$(dist/kuma-probe_linux_amd64_v1/kuma-probe --version)
+          out=$(dist/uptime-kuma-remote-probe_linux_amd64_v1/uptime-kuma-remote-probe --version)
           echo "$out"
-          [ "$out" = "kuma-probe $TAG" ] || { echo "::error::version output '$out' != 'kuma-probe $TAG'"; exit 1; }
+          [ "$out" = "uptime-kuma-remote-probe $TAG" ] || { echo "::error::version output '$out' != 'uptime-kuma-remote-probe $TAG'"; exit 1; }
       - name: package metadata (version + architecture)
         run: |
           pkgver=$(printf '%s' "$VERSION" | sed 's/-/~/')
@@ -81,14 +81,14 @@ jobs:
           for f in *.deb; do
             a=$(dpkg-deb -f "$f" Architecture); v=$(dpkg-deb -f "$f" Version); n=$(dpkg-deb -f "$f" Package)
             echo "$f -> $n $v $a"
-            [ "$n" = kuma-probe ] && [ "$v" = "$pkgver" ] || { echo "::error::bad deb metadata $f"; exit 1; }
+            [ "$n" = uptime-kuma-remote-probe ] && [ "$v" = "$pkgver" ] || { echo "::error::bad deb metadata $f"; exit 1; }
             case "$f:$a" in *_amd64.deb:amd64|*_arm64.deb:arm64|*_armhf.deb:armhf) ;; *) echo "::error::arch mismatch $f ($a)"; exit 1;; esac
           done
           docker run --rm -v "$PWD:/d" fedora:latest sh -c '
             for f in /d/*.rpm; do
               a=$(rpm -qp --qf "%{ARCH}" "$f"); v=$(rpm -qp --qf "%{VERSION}" "$f"); n=$(rpm -qp --qf "%{NAME}" "$f")
               echo "$f -> $n $v $a"
-              [ "$n" = kuma-probe ] && [ "$v" = "'"$pkgver"'" ] || { echo "::error::bad rpm metadata $f"; exit 1; }
+              [ "$n" = uptime-kuma-remote-probe ] && [ "$v" = "'"$pkgver"'" ] || { echo "::error::bad rpm metadata $f"; exit 1; }
               case "$f:$a" in *.x86_64.rpm:x86_64|*.aarch64.rpm:aarch64) ;; *) echo "::error::arch mismatch $f ($a)"; exit 1;; esac
             done'
       - name: install / remove tests of the real packages (x86_64 host)

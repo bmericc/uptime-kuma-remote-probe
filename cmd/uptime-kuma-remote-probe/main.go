@@ -1,4 +1,4 @@
-// Command kuma-probe is a lightweight remote probe for Uptime Kuma.
+// Command uptime-kuma-remote-probe is a lightweight remote probe for Uptime Kuma.
 package main
 
 import (
@@ -23,13 +23,13 @@ var (
 func main() { os.Exit(run()) }
 
 func run() int {
-	cfgPath := flag.String("config", "/etc/kuma-probe/config.yaml", "path to config file")
+	cfgPath := flag.String("config", "/etc/uptime-kuma-remote-probe/config.yaml", "path to config file")
 	showVer := flag.Bool("version", false, "print version and exit")
 	check := flag.Bool("check-config", false, "validate configuration and exit")
 	flag.Parse()
 
 	if *showVer {
-		fmt.Printf("kuma-probe %s\n", version)
+		fmt.Printf("uptime-kuma-remote-probe %s\n", version)
 		return 0
 	}
 	cfg, err := config.Load(*cfgPath)
@@ -54,7 +54,7 @@ func run() int {
 		h = slog.NewJSONHandler(os.Stderr, ho)
 	}
 	log := slog.New(h)
-	log.Info("starting kuma-probe", "version", version, "commit", commit, "probe", cfg.Probe.Name)
+	log.Info("starting uptime-kuma-remote-probe", "version", version, "commit", commit, "probe", cfg.Probe.Name)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()

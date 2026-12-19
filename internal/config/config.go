@@ -91,7 +91,7 @@ func (c *Config) Defaults() {
 		c.Probe.Timeout = 10 * time.Second
 	}
 	if c.Cache.Path == "" {
-		c.Cache.Path = "/var/lib/kuma-probe/state.json"
+		c.Cache.Path = "/var/lib/uptime-kuma-remote-probe/state.json"
 	}
 	if c.Cache.MaxAge == 0 {
 		c.Cache.MaxAge = 24 * time.Hour

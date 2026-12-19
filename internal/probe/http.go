@@ -50,7 +50,7 @@ func checkHTTP(ctx context.Context, s Spec) Result {
 	if err != nil {
 		return Result{Message: err.Error()}
 	}
-	req.Header.Set("User-Agent", "kuma-probe-go")
+	req.Header.Set("User-Agent", "uptime-kuma-remote-probe-go")
 	start := time.Now()
 	resp, err := cl.Do(req)
 	if err != nil {

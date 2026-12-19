@@ -1,13 +1,13 @@
 #!/bin/sh
 # Shared by deb (preinst) and rpm (%pre): create the dedicated service account. Idempotent.
 set -e
-if ! getent group kuma-probe >/dev/null 2>&1; then
-    groupadd --system kuma-probe
+if ! getent group uptime-kuma-remote-probe >/dev/null 2>&1; then
+    groupadd --system uptime-kuma-remote-probe
 fi
-if ! getent passwd kuma-probe >/dev/null 2>&1; then
+if ! getent passwd uptime-kuma-remote-probe >/dev/null 2>&1; then
     nologin=/usr/sbin/nologin
     [ -x "$nologin" ] || nologin=/sbin/nologin
-    useradd --system --gid kuma-probe --no-create-home --home-dir /var/lib/kuma-probe \
-        --shell "$nologin" --comment "Uptime Kuma remote probe" kuma-probe
+    useradd --system --gid uptime-kuma-remote-probe --no-create-home --home-dir /var/lib/uptime-kuma-remote-probe \
+        --shell "$nologin" --comment "Uptime Kuma remote probe" uptime-kuma-remote-probe
 fi
 exit 0

@@ -45,7 +45,7 @@ func (p *Pusher) Push(ctx context.Context, token string, up bool, msg string, pi
 	if err != nil {
 		return redact(err, token)
 	}
-	req.Header.Set("User-Agent", "kuma-probe-go")
+	req.Header.Set("User-Agent", "uptime-kuma-remote-probe-go")
 	ctx2, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	resp, err := p.Client.Do(req.WithContext(ctx2))
