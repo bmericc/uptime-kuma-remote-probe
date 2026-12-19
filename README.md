@@ -1,4 +1,6 @@
-# uptime-kuma-remote-probe
+# Uptime Kuma Remote Probe
+
+The binary, packages and service are named `uptime-kuma-remote-probe`.
 
 A lightweight **remote probe for [Uptime Kuma](https://github.com/louislam/uptime-kuma)**, written in Go.
 One static binary + a systemd service. No .NET, no Docker, no database.
