@@ -86,38 +86,57 @@ func (a *admin) tryEmit(ev string, to time.Duration, args ...any) bool {
 
 func dialAdmin(t *testing.T, base string) *admin {
 	a := &admin{t: t}
-	ctx, c := context.WithTimeout(context.Background(), 20*time.Second)
-	defer c()
-	conn, err := kuma.DialSIO(ctx, base, &websocket.DialOptions{}, func(n string, args []json.RawMessage) {
-		if n == "heartbeat" && len(args) > 0 {
-			var b hb
-			if json.Unmarshal(args[0], &b) == nil {
-				a.mu.Lock()
-				a.beat = append(a.beat, b)
-				a.mu.Unlock()
+	connect := func() *kuma.SIOConn {
+		ctx, c := context.WithTimeout(context.Background(), 20*time.Second)
+		defer c()
+		conn, err := kuma.DialSIO(ctx, base, &websocket.DialOptions{}, func(n string, args []json.RawMessage) {
+			if n == "heartbeat" && len(args) > 0 {
+				var b hb
+				if json.Unmarshal(args[0], &b) == nil {
+					a.mu.Lock()
+					a.beat = append(a.beat, b)
+					a.mu.Unlock()
+				}
 			}
+		})
+		if err != nil {
+			t.Fatal(err)
 		}
-	})
-	if err != nil {
-		t.Fatal(err)
+		t.Cleanup(conn.Close)
+		return conn
 	}
-	a.conn = conn
-	t.Cleanup(conn.Close)
-	// first-run setup if needed
-	ctx2, c2 := context.WithTimeout(context.Background(), 20*time.Second)
-	defer c2()
-	ack, err := conn.Emit(ctx2, "needSetup", true)
-	if err == nil && len(ack) > 0 && string(ack[0]) == "true" {
+	// Kuma 2 can ignore socket events for a while after boot: retry on fresh connections until it answers.
+	var needSetup bool
+	answered := false
+	for i := 0; i < 24 && !answered; i++ {
+		if a.conn != nil {
+			a.conn.Close()
+		}
+		a.conn = connect()
+		ctx2, c2 := context.WithTimeout(context.Background(), 5*time.Second)
+		ack, err := a.conn.Emit(ctx2, "needSetup", true)
+		c2()
+		if err == nil && len(ack) > 0 {
+			answered, needSetup = true, string(ack[0]) == "true"
+		}
+	}
+	if !answered {
+		t.Fatal("Kuma never answered needSetup")
+	}
+	if needSetup {
 		if r := a.emit("setup", adminUser, adminPass); r["ok"] != true {
 			t.Fatalf("setup: %v", r)
 		}
 	}
+	// A freshly set-up Kuma needs a moment before logins succeed; Kuma rate-limits logins, so go slowly.
 	var r map[string]any
-	for i := 0; i < 5; i++ {
+	time.Sleep(5 * time.Second)
+	for i := 0; i < 20; i++ {
 		if r = a.emit("login", map[string]string{"username": adminUser, "password": adminPass, "token": ""}); r["ok"] == true {
 			return a
 		}
-		time.Sleep(2 * time.Second)
+		t.Logf("login attempt %d: %v", i+1, r)
+		time.Sleep(6 * time.Second)
 	}
 	t.Fatalf("login: %v", r)
 	return a
