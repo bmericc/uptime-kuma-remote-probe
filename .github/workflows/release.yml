@@ -1,0 +1,145 @@
+name: Release
+# Runs on EVERY tag push. Invalid tags fail loudly in the first job; they are never skipped silently.
+# Branch pushes never release.
+on:
+  push:
+    tags: ['**']
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate-tag:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      prerelease: ${{ steps.v.outputs.prerelease }}
+    steps:
+      - id: v
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          # vMAJOR.MINOR.PATCH with optional SemVer prerelease (e.g. v1.2.3-rc.1); no build metadata.
+          re='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-((0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(\.(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*))?$'
+          if ! printf '%s' "$TAG" | grep -Eq "$re"; then
+            echo "::error title=Invalid release tag::'$TAG' is not vMAJOR.MINOR.PATCH[-prerelease] (SemVer). Delete this tag (git push origin :refs/tags/$TAG) and push a valid one, e.g. v0.1.0 or v0.2.0-rc.1."
+            exit 1
+          fi
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          case "$TAG" in *-*) echo "prerelease=true" >> "$GITHUB_OUTPUT";; *) echo "prerelease=false" >> "$GITHUB_OUTPUT";; esac
+
+  test:
+    needs: validate-tag
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: go vet ./...
+      - run: go test ./...
+      - run: go test -race ./...
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
+
+  build:
+    needs: [validate-tag, test]
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.ref_name }}
+      VERSION: ${{ needs.validate-tag.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      # Build everything; nothing is published here.
+      - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          version: v2.20.6
+          args: release --clean --skip=publish
+      - name: all mandatory packages exist
+        run: |
+          cd dist
+          pkgver=$(printf '%s' "$VERSION" | sed 's/-/~/')
+          want="kuma-probe_${pkgver}_amd64.deb kuma-probe_${pkgver}_arm64.deb kuma-probe_${pkgver}_armhf.deb kuma-probe-${pkgver}-1.x86_64.rpm kuma-probe-${pkgver}-1.aarch64.rpm"
+          rc=0; for f in $want; do [ -s "$f" ] && echo "found $f" || { echo "::error::missing package $f"; rc=1; }; done
+          [ "$(ls *.deb *.rpm | wc -l)" = 5 ] || { echo "::error::expected exactly 5 packages"; ls; rc=1; }
+          exit $rc
+      - name: binary --version equals the tag
+        run: |
+          out=$(dist/kuma-probe_linux_amd64_v1/kuma-probe --version)
+          echo "$out"
+          [ "$out" = "kuma-probe $TAG" ] || { echo "::error::version output '$out' != 'kuma-probe $TAG'"; exit 1; }
+      - name: package metadata (version + architecture)
+        run: |
+          pkgver=$(printf '%s' "$VERSION" | sed 's/-/~/')
+          cd dist
+          for f in *.deb; do
+            a=$(dpkg-deb -f "$f" Architecture); v=$(dpkg-deb -f "$f" Version); n=$(dpkg-deb -f "$f" Package)
+            echo "$f -> $n $v $a"
+            [ "$n" = kuma-probe ] && [ "$v" = "$pkgver" ] || { echo "::error::bad deb metadata $f"; exit 1; }
+            case "$f:$a" in *_amd64.deb:amd64|*_arm64.deb:arm64|*_armhf.deb:armhf) ;; *) echo "::error::arch mismatch $f ($a)"; exit 1;; esac
+          done
+          docker run --rm -v "$PWD:/d" fedora:latest sh -c '
+            for f in /d/*.rpm; do
+              a=$(rpm -qp --qf "%{ARCH}" "$f"); v=$(rpm -qp --qf "%{VERSION}" "$f"); n=$(rpm -qp --qf "%{NAME}" "$f")
+              echo "$f -> $n $v $a"
+              [ "$n" = kuma-probe ] && [ "$v" = "'"$pkgver"'" ] || { echo "::error::bad rpm metadata $f"; exit 1; }
+              case "$f:$a" in *.x86_64.rpm:x86_64|*.aarch64.rpm:aarch64) ;; *) echo "::error::arch mismatch $f ($a)"; exit 1;; esac
+            done'
+      - name: install / remove tests of the real packages (x86_64 host)
+        run: |
+          deb=$(ls dist/*_amd64.deb); rpm=$(ls dist/*.x86_64.rpm)
+          for img in debian:12 ubuntu:24.04; do docker run --rm -v "$PWD:/w" $img sh /w/packaging/test/pkgtest.sh deb /w/$deb /w/$deb; done
+          for img in fedora:latest rockylinux:9; do docker run --rm -v "$PWD:/w" $img sh /w/packaging/test/pkgtest.sh rpm /w/$rpm /w/$rpm; done
+      - name: SHA256SUMS + package list
+        run: |
+          cd dist
+          sha256sum *.deb *.rpm > SHA256SUMS
+          cat SHA256SUMS
+          mkdir ../out && cp *.deb *.rpm SHA256SUMS ../out/ && cp CHANGELOG.md ../out/CHANGELOG.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files
+          path: out/
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    needs: [validate-tag, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # only this job may write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TAG: ${{ github.ref_name }}
+      PRERELEASE: ${{ needs.validate-tag.outputs.prerelease }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: out
+      - name: never replace a published release
+        run: |
+          if state=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null); then
+            if [ "$state" = "true" ]; then
+              echo "removing leftover DRAFT from a previous failed run of this workflow (never published)"
+              gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes
+            else
+              echo "::error title=Release exists::A published release for $TAG already exists. Published artifacts are never replaced. Cut a new patch version instead."
+              exit 1
+            fi
+          fi
+      - name: create draft, verify every asset, then publish
+        run: |
+          flags=""; [ "$PRERELEASE" = "true" ] && flags="--prerelease"
+          gh release create "$TAG" out/*.deb out/*.rpm out/SHA256SUMS --repo "$GITHUB_REPOSITORY" \
+            --title "$TAG" --notes-file out/CHANGELOG.md --verify-tag --draft $flags
+          n=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets|length')
+          [ "$n" = 6 ] || { echo "::error::expected 6 assets (5 packages + SHA256SUMS), found $n"; exit 1; }
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY"

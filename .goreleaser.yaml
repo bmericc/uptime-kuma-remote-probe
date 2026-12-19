@@ -1,0 +1,98 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+version: 2
+project_name: kuma-probe
+
+before:
+  hooks:
+    - go mod verify
+
+builds:
+  - &build
+    id: kuma-probe
+    main: ./cmd/kuma-probe
+    binary: kuma-probe
+    env:
+      - CGO_ENABLED=0
+    goos: [linux]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    mod_timestamp: "{{ .CommitTimestamp }}"
+    ldflags:
+      - -s -w -X main.version=v{{ .Version }} -X main.commit={{ .ShortCommit }}
+  - <<: *build
+    id: kuma-probe-armhf   # deb only: no armv7hl RPM is shipped (not verifiable on a target distro)
+    goarch: [arm]
+    goarm: ["7"]
+
+# Only native packages + checksums are released (no source/binary archives).
+archives:
+  - id: none
+    formats: [binary]
+
+nfpms:
+  - &pkg
+    id: deb
+    package_name: kuma-probe
+    ids: [kuma-probe, kuma-probe-armhf]
+    formats: [deb]
+    file_name_template: "{{ .ConventionalFileName }}"
+    vendor: uptime-kuma-remote-probe
+    homepage: https://github.com/bmericc/uptime-kuma-remote-probe
+    maintainer: bmericc <bmericc@users.noreply.github.com>
+    description: Lightweight remote probe for Uptime Kuma (HTTP, TCP, ICMP, DNS, TLS) driven from the central Kuma panel.
+    license: GPL-3.0-or-later
+    bindir: /usr/bin
+    section: net
+    priority: optional
+    contents:
+      - src: packaging/config.yaml
+        dst: /etc/kuma-probe/config.yaml
+        type: config|noreplace
+        file_info: {mode: 0644, owner: root, group: root}
+      - src: packaging/credentials.env
+        dst: /etc/kuma-probe/credentials.env
+        type: config|noreplace
+        file_info: {mode: 0600, owner: root, group: root}
+      - src: packaging/kuma-probe.service
+        dst: /usr/lib/systemd/system/kuma-probe.service
+        file_info: {mode: 0644, owner: root, group: root}
+      - dst: /var/lib/kuma-probe
+        type: dir
+        file_info: {mode: 0750, owner: kuma-probe, group: kuma-probe}
+      - src: LICENSE
+        dst: /usr/share/doc/kuma-probe/LICENSE
+    scripts:
+      preinstall: packaging/scripts/preinstall.sh
+      postinstall: packaging/scripts/postinstall-deb.sh
+      preremove: packaging/scripts/preremove-deb.sh
+      postremove: packaging/scripts/postremove-deb.sh
+    deb:
+      fields:
+        Bugs: https://github.com/bmericc/uptime-kuma-remote-probe/issues
+  - <<: *pkg
+    id: rpm
+    ids: [kuma-probe]   # x86_64 and aarch64 only
+    formats: [rpm]
+    scripts:
+      preinstall: packaging/scripts/preinstall.sh
+      postinstall: packaging/scripts/postinstall-rpm.sh
+      preremove: packaging/scripts/preremove-rpm.sh
+      postremove: packaging/scripts/postremove-rpm.sh
+    rpm:
+      group: Applications/System
+
+checksum:
+  disable: true   # SHA256SUMS is produced by the release workflow over the packages only
+
+changelog:
+  use: git
+  sort: asc
+  filters:
+    exclude:
+      - '^docs:'
+      - '^test:'
+      - '^ci:'
+      - Merge pull request
+
+release:
+  disable: true   # release.yml creates the GitHub Release after every package is verified

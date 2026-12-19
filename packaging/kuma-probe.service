@@ -1,0 +1,48 @@
+[Unit]
+Description=Uptime Kuma remote probe
+Documentation=https://github.com/bmericc/uptime-kuma-remote-probe
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/kuma-probe/config.yaml
+
+[Service]
+Type=simple
+User=kuma-probe
+Group=kuma-probe
+EnvironmentFile=/etc/kuma-probe/credentials.env
+# Refuse to start with an invalid/unfilled configuration (fresh install).
+ExecStartPre=/usr/bin/kuma-probe --check-config --config /etc/kuma-probe/config.yaml
+ExecStart=/usr/bin/kuma-probe --config /etc/kuma-probe/config.yaml
+Restart=on-failure
+RestartSec=5
+StateDirectory=kuma-probe
+StateDirectoryMode=0750
+UMask=0077
+
+# ICMP needs raw sockets; grant only CAP_NET_RAW.
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
+
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallFilter=@system-service
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,6 @@
+/dist/
+/pk/
+*.test
+*.out
+.env
+credentials.local.env

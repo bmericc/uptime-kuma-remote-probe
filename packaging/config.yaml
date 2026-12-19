@@ -1,0 +1,36 @@
+# kuma-probe configuration. The list of checks is NOT here: it is read from the
+# central Uptime Kuma server (Push monitors tagged with this probe's name).
+kuma:
+  url: https://uptime.example.com
+  username: remote-probe
+  # The password itself goes into /etc/kuma-probe/credentials.env (KUMA_PASSWORD=...)
+  password_env: KUMA_PASSWORD
+  # insecure_skip_verify: false   # keep TLS verification ON; only for lab setups
+
+probe:
+  # Must match the value of the "Probe" tag on this POP's monitors. One monitor per POP.
+  name: change-me-pop01
+  sync_interval: 60s
+  max_concurrent_checks: 20
+  timeout: 10s
+
+cache:
+  enabled: true
+  path: /var/lib/kuma-probe/state.json   # contains Push tokens; mode 0600
+  max_age: 24h   # checks stop if Kuma has been unreachable longer than this
+
+security:
+  # A POP normally monitors its own LAN, so private ranges are allowed by default.
+  allow_private_networks: true
+  allowed_cidrs: []        # if non-empty, ONLY these ranges may be probed
+  blocked_cidrs:           # default: cloud metadata + link-local
+    - 169.254.0.0/16
+    - fd00:ec2::254/128
+    - 100.100.100.200/32
+    - fe80::/10
+  max_redirects: 5
+  max_response_bytes: 1048576
+
+log:
+  level: info    # debug|info|warn|error
+  format: text   # text|json
