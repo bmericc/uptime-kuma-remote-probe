@@ -1,5 +1,17 @@
 # Uptime Kuma Remote Probe
 
+<p align="center">
+  <a href="https://github.com/bmericc/uptime-kuma-remote-probe/actions/workflows/ci.yml"><img src="https://github.com/bmericc/uptime-kuma-remote-probe/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/bmericc/uptime-kuma-remote-probe/actions/workflows/codeql.yml"><img src="https://github.com/bmericc/uptime-kuma-remote-probe/actions/workflows/codeql.yml/badge.svg" alt="CodeQL"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/bmericc/uptime-kuma-remote-probe"><img src="https://api.scorecard.dev/projects/github.com/bmericc/uptime-kuma-remote-probe/badge" alt="OpenSSF Scorecard"></a>
+  <a href="https://github.com/bmericc/uptime-kuma-remote-probe/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/bmericc/uptime-kuma-remote-probe/release.yml?label=release&logo=github" alt="Release workflow"></a>
+  <a href="https://github.com/bmericc/uptime-kuma-remote-probe/releases/latest"><img src="https://img.shields.io/github/v/release/bmericc/uptime-kuma-remote-probe" alt="Latest release"></a>
+  <a href="go.mod"><img src="https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white" alt="Go 1.27"></a>
+  <a href="https://github.com/louislam/uptime-kuma"><img src="https://img.shields.io/badge/Uptime%20Kuma-1.x%20%7C%202.x%20tested-5CDD8B" alt="Uptime Kuma 1.x and 2.x tested"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="GPL-3.0"></a>
+  <a href="https://github.com/sponsors/bmericc"><img src="https://img.shields.io/badge/sponsor-%E2%9D%A4-ea4aaa?logo=githubsponsors" alt="Sponsor"></a>
+</p>
+
 The binary, packages and service are named `uptime-kuma-remote-probe`.
 
 A lightweight **remote probe for [Uptime Kuma](https://github.com/louislam/uptime-kuma)**, written in Go.
@@ -161,7 +173,7 @@ Push a tag `vMAJOR.MINOR.PATCH` (or SemVer prerelease like `v0.2.0-rc.1`). `rele
 
 ## License
 
-GPL-3.0-or-later — see [LICENSE](LICENSE).
+Licensed under the [GNU General Public License v3.0 or later](LICENSE) (GPL-3.0-or-later). Contributions are accepted under the same license.
 
 ## Attribution
 
