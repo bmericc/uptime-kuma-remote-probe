@@ -105,6 +105,10 @@ func (s *Scheduler) loop(ctx context.Context, j Job) {
 		spread = 10 * time.Second
 	}
 	first := time.Duration(h.Sum32()) % spread
+	// Period is slightly shorter than the Kuma push window (interval) and is
+	// measured from the START of each run, so a slow check or a little jitter
+	// never pushes a heartbeat outside Kuma's "no heartbeat" window.
+	period := Period(iv)
 	t := time.NewTimer(first)
 	defer t.Stop()
 	for {
@@ -113,6 +117,7 @@ func (s *Scheduler) loop(ctx context.Context, j Job) {
 			return
 		case <-t.C:
 		}
+		start := time.Now()
 		select {
 		case s.sem <- struct{}{}:
 			j.Run(ctx)
@@ -120,6 +125,24 @@ func (s *Scheduler) loop(ctx context.Context, j Job) {
 		case <-ctx.Done():
 			return
 		}
-		t.Reset(iv)
+		wait := period - time.Since(start)
+		if wait < 0 {
+			wait = 0
+		}
+		t.Reset(wait)
 	}
+}
+
+// Period returns how often a job with the given Kuma interval is run: the
+// interval minus a safety margin of min(interval/10, 10s).
+func Period(iv time.Duration) time.Duration {
+	margin := iv / 10
+	if margin > 10*time.Second {
+		margin = 10 * time.Second
+	}
+	p := iv - margin
+	if p < time.Second {
+		p = time.Second
+	}
+	return p
 }
