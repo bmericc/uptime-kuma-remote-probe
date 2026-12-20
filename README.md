@@ -12,6 +12,8 @@
   <a href="https://github.com/sponsors/bmericc"><img src="https://img.shields.io/badge/sponsor-%E2%9D%A4-ea4aaa?logo=githubsponsors" alt="Sponsor"></a>
 </p>
 
+**English** | [Türkçe](BENIOKU.md)
+
 The binary, packages and service are named `uptime-kuma-remote-probe`.
 
 A lightweight **remote probe for [Uptime Kuma](https://github.com/louislam/uptime-kuma)**, written in Go.
@@ -21,15 +23,15 @@ Run one probe per network location ("POP"). Each probe logs in to your central K
 
 ```
         POP ankara-pop01                          central Uptime Kuma
-   ┌───────────────────────┐   Socket.IO (outbound, login + monitor list)
-   │  uptime-kuma-remote-probe│ ─────────────────────────────────────────▶
-   │  http/tcp/icmp/dns/tls│   GET /api/push/<token>?status&msg&ping (outbound)
-   └───────────────────────┘ ─────────────────────────────────────────▶
+   ┌───────────────────────────┐   Socket.IO (outbound, login + monitor list)
+   │ uptime-kuma-remote-probe  │ ──────────────────────────────────────────▶
+   │ http/tcp/icmp/dns/tls     │   GET /api/push/<token>?status&msg&ping (outbound)
+   └───────────────────────────┘ ──────────────────────────────────────────▶
 ```
 
 **The probe connects to Kuma; Kuma never connects to the probe.** Nothing listens on the POP, so probes work behind NAT/firewalls — outbound HTTPS to Kuma is all they need.
 
-> Project status: v0.1.1. Not affiliated with Uptime Kuma.
+> Project status: v0.1.2. Not affiliated with Uptime Kuma.
 >
 > Naming: v0.1.0 used the short name `kuma-probe` for the binary, packages, service and directories. From **v0.1.1** everything is called `uptime-kuma-remote-probe` (v0.1.0 stays published, unchanged). The two packages conflict; remove `kuma-probe` before installing the new one.
 
@@ -96,6 +98,7 @@ The Socket.IO management channel is an **internal, undocumented, unstable API** 
 |---|---|---|
 | 1.23.17 | **verified** | integration suite against `louislam/uptime-kuma:1.23.17`: login, monitor list, two POPs, runtime add, pause, resume, delete, ping unit (ms), tag refresh |
 | 2.5.13 | **verified** | same suite on `louislam/uptime-kuma:2.5.13` + reconnect-after-Kuma-restart test + systemd-packaged run |
+| 2.5.9 | **works in production** | live instance with 3 POPs in daily use; the integration suite was not run against it separately |
 | 3.0.0-beta.4 | **not supported** | first-run setup/login over the Socket.IO channel did not work as in 1.x/2.x (the reference project uses a different, HTTP-cookie based login for "V3"); not implemented/verified |
 | other 1.x/2.x | untested | likely to work, not claimed |
 
@@ -104,9 +107,9 @@ The Socket.IO management channel is an **internal, undocumented, unstable API** 
 ## Install (Debian/Ubuntu, Fedora/RHEL)
 
 ```sh
-sudo apt install ./uptime-kuma-remote-probe_0.1.1_amd64.deb
+sudo apt install ./uptime-kuma-remote-probe_0.1.2_amd64.deb
 # or
-sudo dnf install ./uptime-kuma-remote-probe-0.1.1-1.x86_64.rpm
+sudo dnf install ./uptime-kuma-remote-probe-0.1.2-1.x86_64.rpm
 
 sudoedit /etc/uptime-kuma-remote-probe/config.yaml       # kuma.url, kuma.username, probe.name
 sudoedit /etc/uptime-kuma-remote-probe/credentials.env   # KUMA_PASSWORD=...
@@ -155,6 +158,7 @@ See [`packaging/config.yaml`](packaging/config.yaml). Secrets only via `credenti
 | Ping monitor always down, `cannot open ICMP socket` | outside the package unit: grant `CAP_NET_RAW` or set `net.ipv4.ping_group_range` |
 | Monitor down with `blocked by security policy` | target is inside `blocked_cidrs`/outside `allowed_cidrs`, or private and `allow_private_networks: false` |
 | `Kuma unreachable longer than cache.max_age` | by design: checks stopped so Kuma marks the POP down |
+| Occasional `No heartbeat in the time window` | releases before v0.1.2 scheduled the next check after the previous one finished (period = interval + check time); upgrade to v0.1.2 |
 | Debug | `log.level: debug`, `journalctl -u uptime-kuma-remote-probe -f` |
 
 ## Testing — what was actually run
@@ -165,7 +169,7 @@ See [`packaging/config.yaml`](packaging/config.yaml). Secrets only via `credenti
 * Systemd functional test (`packaging/test/systemd-test.sh`): the real `.deb` installed on Debian 12 in a privileged **container** running systemd (not a full VM): no start on fresh install, refusal to start with unfilled config, runs as `uptime-kuma-remote-probe` with only `CAP_NET_RAW`, ICMP + HTTP monitors went UP in Kuma 2.5.13, `state.json` written 0600.
 * CI repeats this on GitHub runners (x86_64 and arm64) for every push.
 
-**Not tested / limitations:** `armhf` DEB is built but not installed on an ARMv7 system; x86_64 RPM is built and tested in CI, not locally; no full-VM systemd test; Kuma 3.0.0-beta is unsupported; packages are unsigned; no SBOM / metrics endpoint / SIGHUP reload yet.
+**Not tested / limitations:** `armhf` DEB is installed and running on a real ARMv7 device but has no automated test; x86_64 RPM is built and tested in CI, not locally; no full-VM systemd test; Kuma 3.0.0-beta is unsupported; packages are unsigned; no SBOM / metrics endpoint / SIGHUP reload yet.
 
 ## Releasing
 
