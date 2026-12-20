@@ -61,7 +61,7 @@ Examples
 * DNS: `Probe=izmir-pop02`, `Type=Dns`, `Address=example.com`, `Resolver=1.1.1.1`, `RecordType=A`, `Expect=93.184`
 * TLS: `Probe=ankara-pop01`, `Type=Certificate`, `Address=example.com`, `CertificateExpiration=14`
 
-The check interval is the Push monitor's own **Heartbeat Interval**. Kuma marks a Push monitor *down* when no heartbeat arrives within that interval, so a dead POP or a lost network turns monitors red by itself.
+The check interval is the Push monitor's own **Heartbeat Interval**; the probe runs each check every `interval - min(interval/10, 10s)` (54 s for 60 s) so a heartbeat never lands outside Kuma's window. Kuma marks a Push monitor *down* when no heartbeat arrives within that interval, so a dead POP or a lost network turns monitors red by itself.
 
 ### Several POPs
 
