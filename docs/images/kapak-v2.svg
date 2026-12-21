@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" font-family="DejaVu Sans, Arial, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#f0fbf4"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5CDD8B"/>
+      <stop offset="1" stop-color="#48c77b"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#2b8051" stroke-opacity=".09"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5 0 10Z" fill="#48c77b"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect width="1200" height="630" fill="url(#grid)"/>
+  <rect x="70" y="80" width="8" height="205" rx="4" fill="url(#accent)"/>
+
+  <text x="100" y="119" font-size="21" font-weight="700" fill="#237449" letter-spacing="2">UPTIME KUMA REMOTE PROBE</text>
+  <text x="100" y="185" font-size="51" font-weight="800" fill="#183525">Farklı ağlardan izleme,</text>
+  <text x="100" y="250" font-size="51" font-weight="800" fill="#183525">tek panelden yönetim</text>
+  <text x="100" y="301" font-size="21" fill="#60786a">HTTP · TCP · Ping · DNS · TLS  /  Go ile açık kaynak probe</text>
+
+  <g font-size="17" font-weight="600">
+    <text x="100" y="352" font-size="15" letter-spacing="1.5" fill="#237449">UZAK KONUMLAR</text>
+    <rect x="100" y="370" width="292" height="53" rx="13" fill="#ffffff" stroke="#b9e4c8"/>
+    <rect x="100" y="434" width="292" height="53" rx="13" fill="#ffffff" stroke="#b9e4c8"/>
+    <rect x="100" y="498" width="292" height="53" rx="13" fill="#ffffff" stroke="#b9e4c8"/>
+    <circle cx="127" cy="396" r="6" fill="#39bd70"/>
+    <circle cx="127" cy="460" r="6" fill="#39bd70"/>
+    <circle cx="127" cy="524" r="6" fill="#39bd70"/>
+    <text x="148" y="402" fill="#224733">Ankara probe</text>
+    <text x="148" y="466" fill="#224733">İzmir probe</text>
+    <text x="148" y="530" fill="#224733">Frankfurt probe</text>
+  </g>
+
+  <g fill="none" stroke="#48c77b" stroke-width="2.5" opacity=".9">
+    <path d="M393 396H507V460H608" marker-end="url(#arrow)"/>
+    <path d="M393 460H608" marker-end="url(#arrow)"/>
+    <path d="M393 524H507V460"/>
+  </g>
+  <text x="498" y="446" text-anchor="middle" font-size="14" fill="#2b8051">sonuçlar</text>
+
+  <rect x="625" y="371" width="475" height="180" rx="20" fill="#ffffff" stroke="#48c77b" stroke-width="2"/>
+  <rect x="625" y="371" width="475" height="53" rx="20" fill="#5CDD8B"/>
+  <path d="M625 405H1100" stroke="#5CDD8B" stroke-width="38"/>
+  <text x="653" y="405" font-size="19" font-weight="700" fill="#16452b">Merkezi Uptime Kuma</text>
+  <text x="653" y="464" font-size="18" fill="#456657">Monitor tanımları ve durumlar</text>
+  <rect x="653" y="488" width="113" height="34" rx="9" fill="#e7f8ed"/>
+  <rect x="777" y="488" width="113" height="34" rx="9" fill="#e7f8ed"/>
+  <rect x="901" y="488" width="113" height="34" rx="9" fill="#e7f8ed"/>
+  <text x="709" y="510" text-anchor="middle" font-size="14" fill="#2b8051">Push API</text>
+  <text x="833" y="510" text-anchor="middle" font-size="14" fill="#2b8051">Etiketler</text>
+  <text x="957" y="510" text-anchor="middle" font-size="14" fill="#2b8051">Tek panel</text>
+
+  <text x="1100" y="599" text-anchor="end" font-size="18" fill="#60786a">bahri.info</text>
+</svg>

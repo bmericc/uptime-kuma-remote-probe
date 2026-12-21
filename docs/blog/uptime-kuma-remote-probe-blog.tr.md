@@ -7,7 +7,7 @@ Uptime Kuma'yı izleme paneli olarak kullanıyordum, ancak kontroller tek bir no
 - **Kaynak kodları:** https://github.com/bmericc/uptime-kuma-remote-probe
 - **Lisans:** GPL-3.0-or-later
 
-![Uptime Kuma Remote Probe kapak görseli](../images/kapak.png)
+![Uptime Kuma Remote Probe kapak görseli](../images/kapak-v2.png)
 
 ## Nasıl çalışıyor?
 
